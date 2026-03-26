@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Grade Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f4f4f0;
+      color: #1a1a1a;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .page-sub {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 1.5rem;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #e0dfd8;
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .form-row input {
+      flex: 1;
+      min-width: 120px;
+      padding: 8px 12px;
+      font-size: 14px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: #fafaf8;
+      color: #1a1a1a;
+      outline: none;
+    }
+
+    .form-row input:focus {
+      border-color: #4a90d9;
+      box-shadow: 0 0 0 2px rgba(74,144,217,0.2);
+    }
+
+    .btn-add {
+      padding: 8px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: #fff;
+      color: #1a1a1a;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-add:hover { background: #f0f0ec; }
+    .btn-add:active { transform: scale(0.98); }
+
+    .error {
+      font-size: 12px;
+      color: #c0392b;
+      margin-top: 6px;
+      min-height: 16px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 1rem;
+    }
+
+    .metric {
+      background: #f4f4f0;
+      border-radius: 8px;
+      padding: 1rem;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-size: 22px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th {
+      text-align: left;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #888;
+      border-bottom: 1px solid #e8e8e4;
+    }
+
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #f0f0ec;
+      color: #1a1a1a;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .badge-pass { background: #eaf3de; color: #27500a; }
+    .badge-fail { background: #fcebeb; color: #791f1f; }
+
+    .btn-del {
+      background: none;
+      border: none;
+      color: #aaa;
+      cursor: pointer;
+      font-size: 16px;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .btn-del:hover { background: #fcebeb; color: #c0392b; }
+
+    .empty {
+      text-align: center;
+      padding: 2rem;
+      color: #aaa;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Student Grade Tracker</h1>
+    <p class="page-sub">AI-Assisted Development — Part 1 Activity</p>
+
+    <div class="card">
+      <div class="form-row">
+        <input type="text" id="nameInput" placeholder="Student name" maxlength="40" />
+        <input type="number" id="gradeInput" placeholder="Grade (0–100)" min="0" max="100" />
+        <button class="btn-add" onclick="addStudent()">Add student</button>
+      </div>
+      <div class="error" id="errMsg"></div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="metric-label">Total students</div>
+        <div class="metric-value" id="mTotal">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Class average</div>
+        <div class="metric-value" id="mAvg">—</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Passing rate</div>
+        <div class="metric-value" id="mPass">—</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Student name</th>
+            <th>Grade</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody">
+          <tr><td colspan="5" class="empty">No students yet — add one above</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let students = [];
+
+    function addStudent() {
+      const name = document.getElementById('nameInput').value.trim();
+      const gradeRaw = document.getElementById('gradeInput').value.trim();
+      const err = document.getElementById('errMsg');
+
+      if (!name) { err.textContent = 'Please enter a student name.'; return; }
+      if (gradeRaw === '' || isNaN(gradeRaw)) { err.textContent = 'Please enter a valid grade.'; return; }
+
+      const grade = parseFloat(gradeRaw);
+      if (grade < 0 || grade > 100) { err.textContent = 'Grade must be between 0 and 100.'; return; }
+
+      err.textContent = '';
+      students.push({ id: Date.now(), name, grade });
+      document.getElementById('nameInput').value = '';
+      document.getElementById('gradeInput').value = '';
+      render();
+    }
+
+    function deleteStudent(id) {
+      students = students.filter(s => s.id !== id);
+      render();
+    }
+
+    function getRemarks(g) {
+      if (g >= 90) return 'Excellent';
+      if (g >= 80) return 'Very good';
+      if (g >= 75) return 'Good';
+      if (g >= 60) return 'Fair';
+      return 'Needs improvement';
+    }
+
+    function render() {
+      const tbody = document.getElementById('tableBody');
+
+      if (students.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="empty">No students yet — add one above</td></tr>';
+        document.getElementById('mTotal').textContent = '0';
+        document.getElementById('mAvg').textContent = '—';
+        document.getElementById('mPass').textContent = '—';
+        return;
+      }
+
+      tbody.innerHTML = students.map((s, i) => {
+        const pass = s.grade >= 75;
+        return `<tr>
+          <td style="color:#aaa">${i + 1}</td>
+          <td>${s.name}</td>
+          <td style="font-weight:600">${s.grade.toFixed(1)}</td>
+          <td><span class="badge ${pass ? 'badge-pass' : 'badge-fail'}">${pass ? 'Pass' : 'Fail'} — ${getRemarks(s.grade)}</span></td>
+          <td><button class="btn-del" onclick="deleteStudent(${s.id})" title="Remove">&#x2715;</button></td>
+        </tr>`;
+      }).join('');
+
+      const avg = students.reduce((a, s) => a + s.grade, 0) / students.length;
+      const passing = students.filter(s => s.grade >= 75).length;
+
+      document.getElementById('mTotal').textContent = students.length;
+      document.getElementById('mAvg').textContent = avg.toFixed(1);
+      document.getElementById('mPass').textContent = Math.round((passing / students.length) * 100) + '%';
+    }
+
+    document.getElementById('gradeInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') addStudent();
+    });
+    document.getElementById('nameInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') document.getElementById('gradeInput').focus();
+    });
+  </script>
+</body>
+</html>
